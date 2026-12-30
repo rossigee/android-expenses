@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [ master ]
 
+# See android-release.yml: the runner VMs run two jobs at once on 6 GiB, so
+# the Android builds of this repository must not overlap each other.
+concurrency:
+  group: android-build-${{ github.repository }}
+  cancel-in-progress: false
+
 jobs:
   build:
     # Runs on the runner host itself, not in a container. The private CI image
@@ -16,7 +22,6 @@ jobs:
     env:
       ANDROID_HOME: ${{ github.workspace }}/android-sdk
       ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
-      org.gradle.jvmargs: -Xmx3072m -Dorg.gradle.no.daemon=true -Dfile.encoding=UTF-8
 
     steps:
     - name: Checkout code

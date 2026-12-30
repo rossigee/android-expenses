@@ -5,12 +5,20 @@ on:
     tags:
       - 'v*'
 
+# One Android build at a time for this repository. The runner VMs have 6 GiB
+# and their act_runner runs two jobs concurrently (capacity: 2 in the runner
+# config), so a release build that overlaps a CI build has no memory left and
+# the whole VM is OOM-killed mid-build: runs 57500, 57501 and 57518 all died
+# that way, while the same builds passed when they ran alone (57484, 57491).
+concurrency:
+  group: android-build-${{ github.repository }}
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
     env:
       ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
-      org.gradle.jvmargs: -Xmx3072m -Dorg.gradle.no.daemon=true -Dfile.encoding=UTF-8
 
     steps:
     - name: Checkout code
@@ -77,6 +85,21 @@ jobs:
     - name: Run unit tests
       run: ./gradlew :expenses:testDebugUnitTest --no-daemon
 
+    - name: Report runner resources
+      run: |
+        echo "== processors =="
+        nproc
+        echo "== free memory =="
+        free -m
+        echo "== /proc/meminfo =="
+        head -3 /proc/meminfo
+        echo "== cgroup memory limit =="
+        cat /sys/fs/cgroup/memory.max 2>/dev/null || cat /sys/fs/cgroup/memory/memory.limit_in_bytes 2>/dev/null || echo "unknown"
+        echo "== cgroup memory usage =="
+        cat /sys/fs/cgroup/memory.current 2>/dev/null || cat /sys/fs/cgroup/memory/memory.usage_in_bytes 2>/dev/null || echo "unknown"
+        echo "== kernel out-of-memory kills =="
+        dmesg -T 2>/dev/null | grep -iE "out of memory|oom-kill|killed process" | tail -20 || echo "no kernel OOM message visible"
+
     - name: Build release APK
       run: |
         export ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT
@@ -89,6 +112,14 @@ jobs:
         ./gradlew assembleRelease --no-daemon \
           -PversionName="${{ steps.get_version.outputs.VERSION }}" \
           -PversionCode="${{ steps.get_version.outputs.VERSION_CODE }}"
+
+    - name: Report runner resources after the build
+      if: always()
+      run: |
+        echo "== free memory =="
+        free -m
+        echo "== kernel out-of-memory kills =="
+        dmesg -T 2>/dev/null | grep -iE "out of memory|oom-kill|killed process" | tail -20 || echo "no kernel OOM message visible"
 
     - name: Check the signing secrets
       env:
