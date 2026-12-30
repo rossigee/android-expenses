@@ -7,9 +7,13 @@
  * public, so the GitHub release can be created here without any credential
  * for the Gitea instance.
  *
- * A release that the Zapstore publish has not reached yet is skipped and
- * picked up by the next run: the Gitea release workflow publishes to the
- * relay a moment after the tag, and this job may run first.
+ * The versions come from the relay rather than from the Gitea tags: the relay
+ * is reachable from here and the Gitea instance is not. The tag of a version
+ * is the version with a "v" in front, which is the convention the release
+ * workflow uses.
+ *
+ * A release whose asset event has not reached the relay yet is skipped and
+ * picked up by the next run.
  */
 
 import { createHash } from "node:crypto";
@@ -19,25 +23,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const RELAY = process.env.ZAPSTORE_RELAY ?? "wss://relay.zapstore.dev";
-const GITEA_REPO = process.env.GITEA_REPO ?? "git.golder.lan:rossg/android-expenses";
 const PACKAGE_ID = process.env.ZAPSTORE_PACKAGE ?? "org.golder.expenses";
 const PUBLISHER_PUBKEY =
   process.env.ZAPSTORE_PUBKEY ??
   "e3c6d9d514d74afe40ffbb93e659cb34d1c9a8bd1e84f60faae4525aa61423c9";
 const ASSET_NAME = process.env.ZAPSTORE_ASSET_NAME ?? "expenses-release.apk";
-
-/** Reads the tags of the Gitea repository. */
-function giteaTags() {
-  const output = execFileSync("git", ["ls-remote", "--tags", GITEA_REPO], {
-    encoding: "utf8",
-  });
-  const tags = [];
-  for (const line of output.split("\n")) {
-    const match = line.match(/refs\/tags\/(v[^\s^{}]+)/);
-    if (match) tags.push(match[1]);
-  }
-  return tags.sort();
-}
 
 /**
  * Asks the relay for the asset events of this publisher.
@@ -51,7 +41,7 @@ function assetEvents() {
     const socket = new WebSocket(RELAY);
     const timer = setTimeout(() => {
       socket.close();
-      reject(new Error(`the relay did not answer within 60s`));
+      reject(new Error("the relay did not answer within 60s"));
     }, 60_000);
 
     socket.addEventListener("open", () => {
@@ -91,19 +81,40 @@ function tagOf(event, name) {
   return tag ? tag[1] : undefined;
 }
 
-/** The download URL and the hash of the APK of one version. */
-function assetFor(events, version) {
+/**
+ * The download URL and the hash of the APK of every version the relay knows.
+ *
+ * A version can have more than one asset event - the relay keeps the events
+ * of earlier releases - so the one with the highest version wins. The version
+ * string is compared as a list of numbers, so 0.5.9 sorts before 0.5.10.
+ */
+function assetsByVersion(events) {
+  const byVersion = new Map();
   for (const event of events) {
     if (tagOf(event, "i") !== PACKAGE_ID) continue;
-    if (tagOf(event, "version") !== version) continue;
+    const version = tagOf(event, "version");
     const url = tagOf(event, "url");
     const hash = tagOf(event, "x");
-    if (url && hash) return { url, hash };
+    if (!version || !url || !hash) continue;
+    const known = byVersion.get(version);
+    if (!known || compareVersions(version, known.version) > 0) {
+      byVersion.set(version, { version, url, hash });
+    }
   }
-  return undefined;
+  return byVersion;
 }
 
-async function releaseExists(tag) {
+function compareVersions(a, b) {
+  const left = a.split(".").map((part) => Number.parseInt(part, 10) || 0);
+  const right = b.split(".").map((part) => Number.parseInt(part, 10) || 0);
+  for (let index = 0; index < Math.max(left.length, right.length); index++) {
+    const difference = (left[index] ?? 0) - (right[index] ?? 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
+}
+
+function releaseExists(tag) {
   try {
     execFileSync("gh", ["release", "view", tag], { stdio: "ignore" });
     return true;
@@ -112,39 +123,34 @@ async function releaseExists(tag) {
   }
 }
 
-async function main() {
-  const tags = giteaTags();
-  console.log(`${tags.length} tags in ${GITEA_REPO}`);
+async function download(url) {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`downloading ${url} failed with ${response.status}`);
+  }
+  return Buffer.from(await response.arrayBuffer());
+}
 
+async function main() {
   const events = await assetEvents();
-  console.log(`${events.length} asset events on ${RELAY}`);
+  const assets = assetsByVersion(events);
+  console.log(`${assets.size} versions of ${PACKAGE_ID} on ${RELAY}`);
 
   let published = 0;
-  for (const tag of tags) {
-    if (await releaseExists(tag)) continue;
+  for (const asset of [...assets.values()].sort((a, b) => compareVersions(a.version, b.version))) {
+    const tag = `v${asset.version}`;
+    if (releaseExists(tag)) continue;
 
-    const version = tag.replace(/^v/, "");
-    const asset = assetFor(events, version);
-    if (!asset) {
-      // The Zapstore publish for this version has not reached the relay yet.
-      // The next run picks it up.
-      console.log(`no asset event for ${version} yet, skipping ${tag}`);
-      continue;
-    }
-
-    const workdir = mkdtempSync(join(tmpdir(), "zapstore-release-"));
-    const apk = join(workdir, ASSET_NAME);
-    const response = await fetch(asset.url);
-    if (!response.ok) {
-      throw new Error(`downloading ${asset.url} failed with ${response.status}`);
-    }
-    const bytes = Buffer.from(await response.arrayBuffer());
+    const bytes = await download(asset.url);
     const digest = createHash("sha256").update(bytes).digest("hex");
     if (digest !== asset.hash) {
       throw new Error(
         `the APK at ${asset.url} hashes to ${digest}, but the relay says ${asset.hash}`,
       );
     }
+
+    const workdir = mkdtempSync(join(tmpdir(), "zapstore-release-"));
+    const apk = join(workdir, ASSET_NAME);
     writeFileSync(apk, bytes);
     chmodSync(apk, 0o644);
 
@@ -156,9 +162,9 @@ async function main() {
         tag,
         apk,
         "--title",
-        `Release ${version}`,
+        `Release ${asset.version}`,
         "--notes",
-        `Expense Tracker ${version}.\n\nSigned release build (applicationId ${PACKAGE_ID}).\n\n` +
+        `Expense Tracker ${asset.version}.\n\nSigned release build (applicationId ${PACKAGE_ID}).\n\n` +
           `Source of truth: git.golder.lan/rossg/android-expenses (tag ${tag}).\n` +
           `This GitHub repository is the published copy the Zapstore catalog reads.`,
       ],

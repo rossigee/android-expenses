@@ -1,0 +1,47 @@
+name: Publish the mirror releases
+
+# The GitHub mirror is the published copy of the Gitea source, and the Zapstore
+# catalog reads zapstore.yaml from it: the publisher check fetches
+# raw.githubusercontent.com/<owner>/<repo>/HEAD/zapstore.yaml and accepts no
+# other host. The source of truth is the Gitea repository, and the CI workflow
+# there pushes this copy with a deploy key.
+#
+# What is left for this job is the releases. The Gitea release workflow signs
+# the APK, uploads it to the Blossom CDN and publishes the asset event that
+# carries the APK's URL and hash. Both are public, so the GitHub release can
+# be created here without any credential for the Gitea instance.
+#
+# It runs on a schedule, because the Gitea publish may not have reached the
+# relay yet when the mirror is pushed, and on demand.
+
+on:
+  schedule:
+    # Every twenty minutes. GitHub delays scheduled jobs, so this is a ceiling
+    # on how long a release can be missing, not a promise.
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mirror-releases
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Publish the missing releases
+        run: node .github/scripts/publish-releases.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
