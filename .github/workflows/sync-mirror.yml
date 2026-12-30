@@ -1,0 +1,61 @@
+name: Sync the Gitea mirror
+
+# The Zapstore catalog reads zapstore.yaml from this repository: its publisher
+# check fetches raw.githubusercontent.com/<owner>/<repo>/HEAD/zapstore.yaml and
+# accepts no other host. The source of truth is the Gitea repository, so this
+# job keeps the two in step.
+#
+# It runs on a schedule, because the source changes on its own schedule, and
+# on demand, for the moment a change has to be live before a release.
+
+on:
+  schedule:
+    # Every twenty minutes. GitHub delays scheduled jobs, so this is a ceiling
+    # on how long the mirror can be out of step, not a promise.
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-mirror
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Set up SSH for the Gitea source
+        # A read-only deploy key on the Gitea repository. It can read the
+        # source and nothing else, and it is stored in this repository's
+        # secrets rather than in the source itself.
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' '${{ secrets.GITEA_DEPLOY_KEY }}' > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          # The host key of git.golder.lan, pinned rather than looked up, so a
+          # hijacked DNS answer cannot make the job push the source somewhere
+          # else.
+          printf '%s\n' 'git.golder.lan ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINEqs1l0cLbWbg1P/COyYUNljrZTICjw6BLiffPbypX+' > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+        env:
+          GIT_SSH_COMMAND: ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts
+
+      - name: Sync the source tree
+        run: .github/scripts/sync-mirror.sh
+        env:
+          GIT_SSH_COMMAND: ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts
+
+      - name: Publish the missing releases
+        run: node .github/scripts/publish-releases.mjs
+        env:
+          GIT_SSH_COMMAND: ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts
+          GH_TOKEN: ${{ github.token }}
