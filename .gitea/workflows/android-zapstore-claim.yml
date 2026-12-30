@@ -1,0 +1,82 @@
+name: Zapstore claim
+
+# The Zapstore catalog only accepts a release whose signing certificate has an
+# active claim naming the publishing pubkey, and a claim lasts two years. The
+# release workflow publishes a fresh claim with every release, so this job is
+# the backstop for a repository that does not release often: it renews the
+# claim once a month.
+#
+# It needs no APK and no Android SDK, only the keystore and the Nostr
+# identity, so it runs in a couple of seconds.
+
+on:
+  schedule:
+    # Monthly, at 04:17 UTC. Off the hour, so it does not pile up with every
+    # other scheduled job on the runner.
+    - cron: "17 4 1 * *"
+  workflow_dispatch:
+
+# The same group as the Android builds: the runner VMs take two jobs at once
+# and a Java process next to a Gradle build is more than they can serve.
+concurrency:
+  group: android-build-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  claim:
+    runs-on: ubuntu-latest
+    env:
+      # The certificate the claim has to be about, and the identity it has to
+      # name.
+      EXPECTED_CERT: 4932517eaf4a0dc3191dd261301edb3ba786b08725fbcd4148011c281daa2533
+      CLAIM_PUBKEY: e3c6d9d514d74afe40ffbb93e659cb34d1c9a8bd1e84f60faae4525aa61423c9
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+
+    - name: Set up JDK 21
+      uses: actions/setup-java@v6
+      with:
+        distribution: 'temurin'
+        java-version: '21'
+
+    - name: Compute the Zapstore claim
+      id: claim
+      env:
+        SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+        KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      run: |
+        set -eu
+        trap 'rm -f /tmp/claim.p12 /tmp/claim-storepass /tmp/claim-keypass /tmp/claim.env' EXIT
+        echo "$SIGNING_KEY" | base64 -d > /tmp/claim.p12
+        printf '%s' "$KEY_STORE_PASSWORD" > /tmp/claim-storepass
+        printf '%s' "$KEY_PASSWORD" > /tmp/claim-keypass
+        java tools/zapstore-claim/ZapstoreClaim.java \
+          /tmp/claim.p12 /tmp/claim-storepass /tmp/claim-keypass \
+          "$KEY_ALIAS" "$CLAIM_PUBKEY" > /tmp/claim.env
+        cat /tmp/claim.env
+        CERT_HASH=$(sed -n 's/^CERT_HASH=//p' /tmp/claim.env)
+        if [ "$CERT_HASH" != "$EXPECTED_CERT" ]; then
+          echo "::error::The claim is about certificate $CERT_HASH, but the release certificate is $EXPECTED_CERT."
+          exit 1
+        fi
+        {
+          echo "cert-hash=$CERT_HASH"
+          echo "signature=$(sed -n 's/^SIGNATURE=//p' /tmp/claim.env)"
+          echo "created-at=$(sed -n 's/^CREATED_AT=//p' /tmp/claim.env)"
+          echo "expiry=$(sed -n 's/^EXPIRY=//p' /tmp/claim.env)"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Publish the Zapstore claim
+      uses: rossigee/zapstore-publish@v1
+      env:
+        SIGN_WITH: ${{ secrets.ZAPSTORE_SIGN_WITH }}
+      with:
+        mode: claim
+        claim-certificate-hash: ${{ steps.claim.outputs.cert-hash }}
+        claim-signature: ${{ steps.claim.outputs.signature }}
+        claim-created-at: ${{ steps.claim.outputs.created-at }}
+        claim-expiry: ${{ steps.claim.outputs.expiry }}

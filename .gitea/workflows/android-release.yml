@@ -19,6 +19,14 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
+      # The certificate every release and every Zapstore claim has to use.
+      # Both apps are signed with one release key, so a different certificate
+      # means installed copies cannot update.
+      EXPECTED_CERT: 4932517eaf4a0dc3191dd261301edb3ba786b08725fbcd4148011c281daa2533
+      # The Nostr identity the listing and the claim are published with. The
+      # catalog only accepts a release whose certificate has a claim naming
+      # this pubkey.
+      CLAIM_PUBKEY: e3c6d9d514d74afe40ffbb93e659cb34d1c9a8bd1e84f60faae4525aa61423c9
 
     steps:
     - name: Checkout code
@@ -157,7 +165,6 @@ jobs:
       # means installed copies cannot update, so stop before anything ships.
       env:
         APK_PATH: ${{ steps.sign_apk.outputs.signedReleaseFile }}
-        EXPECTED_CERT: 4932517eaf4a0dc3191dd261301edb3ba786b08725fbcd4148011c281daa2533
       run: |
         set -eu
         "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$APK_PATH" > certs.txt
@@ -205,6 +212,86 @@ jobs:
           echo "Asset upload failed ($UPLOAD_CODE): $(cat /tmp/release-asset.json)" >&2
           exit 1
         fi
+
+    - name: Sync the GitHub mirror
+      # The catalog reads zapstore.yaml from the GitHub mirror, so the mirror
+      # has to be in step before the release is published: the relay's
+      # publisher check reads it while it accepts the release.
+      env:
+        MIRROR_PUSH_KEY: ${{ secrets.MIRROR_PUSH_KEY }}
+      run: tools/sync-github-mirror.sh
+
+    - name: Check the GitHub mirror
+      # The catalog's publisher check fetches zapstore.yaml from the GitHub
+      # mirror and compares its pubkey with the key the release is published
+      # with. A mirror that is out of step would make the relay refuse the
+      # publish, and the relay's error says nothing about the cause, so the
+      # check is here.
+      run: |
+        set -eu
+        MIRROR="https://raw.githubusercontent.com/rossigee/android-expenses/HEAD/zapstore.yaml"
+        LOCAL_PUBKEY=$(sed -n 's/^pubkey: *//p' zapstore.yaml | tr -d '"')
+        MIRROR_PUBKEY=$(curl -fsSL "$MIRROR" | sed -n 's/^pubkey: *//p' | tr -d '"')
+        echo "mirror pubkey: $MIRROR_PUBKEY"
+        echo "local pubkey:  $LOCAL_PUBKEY"
+        if [ -z "$MIRROR_PUBKEY" ]; then
+          echo "::error::The GitHub mirror has no pubkey, so the catalog cannot verify the publisher."
+          exit 1
+        fi
+        if [ "$MIRROR_PUBKEY" != "$LOCAL_PUBKEY" ]; then
+          echo "::error::The GitHub mirror lists a different pubkey than this repository, so the catalog would refuse the publish. Run the sync-mirror workflow on rossigee/android-expenses and try again."
+          exit 1
+        fi
+
+    - name: Compute the Zapstore claim
+      # The catalog only accepts a release whose certificate has an active
+      # claim naming the publishing pubkey, and a claim lasts two years. The
+      # claim is a signature of the release key over a message that names the
+      # pubkey, so it is made here, with the same keystore the APK is signed
+      # with. The keystore never leaves the runner: the file is read from
+      # disk, the signature is made in memory and only the public material is
+      # passed on.
+      id: claim
+      env:
+        SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+        KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      run: |
+        set -eu
+        trap 'rm -f /tmp/claim.p12 /tmp/claim-storepass /tmp/claim-keypass /tmp/claim.env' EXIT
+        echo "$SIGNING_KEY" | base64 -d > /tmp/claim.p12
+        printf '%s' "$KEY_STORE_PASSWORD" > /tmp/claim-storepass
+        printf '%s' "$KEY_PASSWORD" > /tmp/claim-keypass
+        java tools/zapstore-claim/ZapstoreClaim.java \
+          /tmp/claim.p12 /tmp/claim-storepass /tmp/claim-keypass \
+          "$KEY_ALIAS" "$CLAIM_PUBKEY" > /tmp/claim.env
+        cat /tmp/claim.env
+        CERT_HASH=$(sed -n 's/^CERT_HASH=//p' /tmp/claim.env)
+        if [ "$CERT_HASH" != "$EXPECTED_CERT" ]; then
+          echo "::error::The claim is about certificate $CERT_HASH, but the release certificate is $EXPECTED_CERT."
+          exit 1
+        fi
+        {
+          echo "cert-hash=$CERT_HASH"
+          echo "signature=$(sed -n 's/^SIGNATURE=//p' /tmp/claim.env)"
+          echo "created-at=$(sed -n 's/^CREATED_AT=//p' /tmp/claim.env)"
+          echo "expiry=$(sed -n 's/^EXPIRY=//p' /tmp/claim.env)"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Publish the Zapstore claim
+      # Before the release: the relay checks the claim when it accepts a
+      # release, so the claim has to be there first. The proof is a replaceable
+      # event, so publishing a fresh one renews it.
+      uses: rossigee/zapstore-publish@v1
+      env:
+        SIGN_WITH: ${{ secrets.ZAPSTORE_SIGN_WITH }}
+      with:
+        mode: claim
+        claim-certificate-hash: ${{ steps.claim.outputs.cert-hash }}
+        claim-signature: ${{ steps.claim.outputs.signature }}
+        claim-created-at: ${{ steps.claim.outputs.created-at }}
+        claim-expiry: ${{ steps.claim.outputs.expiry }}
 
     - name: Publish to Zapstore
       # Runs last: it publishes the signed APK to the Zapstore Nostr relay
