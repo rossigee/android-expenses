@@ -16,14 +16,23 @@ whitelisted.
 
 The source of truth stays on Gitea (`git.golder.lan/rossg/android-expenses`).
 The GitHub repository is a published copy of it: same tree, no Gitea history.
-After a change to `zapstore.yaml` the copy has to be refreshed, otherwise the
-catalog keeps reading the old metadata:
 
-```bash
-git clone https://github.com/rossigee/android-expenses.git /tmp/mirror
-rsync -a --delete --exclude .git /path/to/gitea/worktree/ /tmp/mirror/
-cd /tmp/mirror && git add -A && git commit -m "Sync with Gitea master" && git push
-```
+The copy is kept in step by the CI, not by hand: the Android CI workflow
+syncs it on every push to master, and the release workflow syncs it before it
+publishes, because the relay's publisher check reads the mirror while it
+accepts the release. `tools/sync-github-mirror.sh` does the work; it pushes
+with a GitHub deploy key that can write to the mirror and nothing else. The
+key lives in the Gitea repository's secrets as `MIRROR_PUSH_KEY`.
+
+The releases on the mirror are the mirror's own business: its workflow takes
+the versions from the Zapstore relay and the APKs from the Blossom CDN, both
+of which are public. The GitHub-hosted runners cannot resolve the internal
+Gitea host, so the sync has to come from the Gitea side.
+
+The release workflow checks the mirror before it publishes: the catalog
+compares the pubkey in the mirror's `zapstore.yaml` with the key the release
+is published with, and a stale mirror would make the relay refuse the
+publish with an error that says nothing about the cause.
 
 ### The NIP-C1 claim
 
@@ -37,12 +46,17 @@ signature of the release certificate over the message
 Verifying at <created_at> until <expiry> that I control the following Nostr public key: <pubkey hex>
 ```
 
-The current claim was published on 2026-12-30 and is valid until 2028-12-29.
-Renew it before the end (the same procedure with a new `created_at` and
-`expiry`); `zsp check` says whether a claim is still active. The keystore
-from Vault is the only thing needed to produce the signature - the pubkey
-itself signs through the NIP-46 bunker, so the Nostr secret key never has to
-leave the signer.
+The claim lasts two years and is renewed by the machine, not by hand:
+`tools/zapstore-claim/ZapstoreClaim.java` reads the keystore, signs the
+proof message with the release key and verifies the signature against the
+certificate before it prints anything, and the publish action signs the
+proof with the Nostr identity and sends it to the relay. The release
+workflow does this before every release, and
+`.gitea/workflows/android-zapstore-claim.yml` does it once a month for a
+repository that does not release often. The proof is a replaceable event, so
+a fresh one replaces the old one and the claim never expires.
+
+`zsp check` says whether a claim is still active.
 
 ### Publishing from CI
 
@@ -50,7 +64,8 @@ leave the signer.
 `rossigee/zapstore-publish@v1` and the `ZAPSTORE_SIGN_WITH` bunker URL. The
 bunker connection (`Gitea CI` in sovereignbunker) has to allow `sign_event`
 for kinds 3063, 30063, 32267, 24242 and 30509; the kind 30509 permission is
-what lets a claim be published.
+what lets a claim be published. The action signs the claim and the release
+events, uploads the APK to Blossom and waits for the relay to accept them.
 
 ## Runner constraints
 
@@ -58,11 +73,19 @@ The Gitea runner VMs have 6 GiB and their `act_runner` takes two jobs at once
 (`capacity: 2` in the runner config). An Android build peaks at roughly 2.7 GiB
 above the runner's own usage, so two of them on one VM kill both - the kernel's
 OOM killer takes the Gradle JVM and the log stops in the middle of a task. The
-three workflows therefore share a concurrency group and only one Android build
-of this repository runs at a time. The memory settings live in
-`gradle.properties`; the workflows must not set `org.gradle.jvmargs`
-themselves, because Gradle reads that setting from the properties file and not
-from the environment.
+runner image is being changed to run one job per VM
+(`rossgolderltd/infra-platform#167`), and until that image is rolled out the
+workflows of this repository serialise themselves.
+
+The workflows share a concurrency group, and there is one workflow with two
+jobs (`build` and `sign`) rather than two workflows: Gitea does not queue the
+jobs of a concurrency group, it cancels the one that is waiting when a newer
+one arrives. Two workflows in one group would therefore mean that one of them
+never ran.
+
+The memory settings live in `gradle.properties`; the workflows must not set
+`org.gradle.jvmargs` themselves, because Gradle reads that setting from the
+properties file and not from the environment.
 
 ## Release Signing
 
