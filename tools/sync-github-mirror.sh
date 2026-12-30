@@ -46,7 +46,19 @@ git archive --format=tar HEAD | tar -x -C "${WORKDIR}/source"
 echo "cloning the mirror"
 git clone --quiet --depth 1 --branch "${MIRROR_BRANCH}" "${MIRROR_REPO}" "${WORKDIR}/mirror"
 
-rsync -a --delete --exclude '.git' --exclude '.github' "${WORKDIR}/source/" "${WORKDIR}/mirror/"
+copy_source() {
+    # The mirror is the source tree, exactly: what the source deleted is
+    # deleted here too. rsync is not in the job image, so the tree is removed
+    # and copied with tar. .git and .github stay: the first is the mirror's
+    # own history, the second holds the mirror's workflow, which is not part
+    # of the source.
+    local target="$1"
+    find "${target}" -mindepth 1 -maxdepth 1 ! -name '.git' ! -name '.github' \
+        -exec rm -rf {} +
+    tar -C "${WORKDIR}/source" -cf - . | tar -C "${target}" -xf -
+}
+
+copy_source "${WORKDIR}/mirror"
 
 cd "${WORKDIR}/mirror"
 if git diff --quiet --exit-code; then
@@ -65,7 +77,7 @@ if ! git push origin HEAD:"${MIRROR_BRANCH}"; then
     echo "the push was rejected, retrying with a fresh clone"
     rm -rf "${WORKDIR}/mirror"
     git clone --quiet --depth 1 --branch "${MIRROR_BRANCH}" "${MIRROR_REPO}" "${WORKDIR}/mirror"
-    rsync -a --delete --exclude '.git' --exclude '.github' "${WORKDIR}/source/" "${WORKDIR}/mirror/"
+    copy_source "${WORKDIR}/mirror"
     cd "${WORKDIR}/mirror"
     git config user.name "golder-ci"
     git config user.email "ci@golder.org"
