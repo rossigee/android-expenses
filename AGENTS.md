@@ -1,5 +1,67 @@
 # AGENTS.md - Android Expenses
 
+## Zapstore listing
+
+The app is listed in the Zapstore catalog as `org.golder.expenses`
+(https://zapstore.dev/apps/org.golder.expenses). Publishing has three parts,
+and all three have to be in place for the catalog to list a release.
+
+### The GitHub mirror
+
+`zapstore.yaml` names `https://github.com/rossigee/android-expenses` as the
+repository. That is not a preference: the catalog's publisher check fetches
+`raw.githubusercontent.com/<owner>/<repo>/HEAD/zapstore.yaml` and refuses any
+other host, so a listing that names a Gitea repository can never be
+whitelisted.
+
+The source of truth stays on Gitea (`git.golder.lan/rossg/android-expenses`).
+The GitHub repository is a published copy of it: same tree, no Gitea history.
+After a change to `zapstore.yaml` the copy has to be refreshed, otherwise the
+catalog keeps reading the old metadata:
+
+```bash
+git clone https://github.com/rossigee/android-expenses.git /tmp/mirror
+rsync -a --delete --exclude .git /path/to/gitea/worktree/ /tmp/mirror/
+cd /tmp/mirror && git add -A && git commit -m "Sync with Gitea master" && git push
+```
+
+### The NIP-C1 claim
+
+The catalog only accepts a release whose APK certificate has an active claim
+naming the publishing pubkey
+(`npub1u0rdn4g56a90us8lhwf7vkwtxngun29ar6z0vra2u3f94fs5y0ysezjz7e`). The
+claim is a Nostr event of kind 30509, signed by that pubkey, carrying the
+signature of the release certificate over the message
+
+```
+Verifying at <created_at> until <expiry> that I control the following Nostr public key: <pubkey hex>
+```
+
+The current claim was published on 2026-12-30 and is valid until 2028-12-29.
+Renew it before the end (the same procedure with a new `created_at` and
+`expiry`); `zsp check` says whether a claim is still active. The keystore
+from Vault is the only thing needed to produce the signature - the pubkey
+itself signs through the NIP-46 bunker, so the Nostr secret key never has to
+leave the signer.
+
+### Publishing from CI
+
+`.gitea/workflows/android-release.yml` publishes on every `v*` tag, using
+`rossigee/zapstore-publish@v1` and the `ZAPSTORE_SIGN_WITH` bunker URL. The
+bunker connection (`Gitea CI` in sovereignbunker) has to allow `sign_event`
+for kinds 3063, 30063, 32267, 24242 and 30509; the kind 30509 permission is
+what lets a claim be published.
+
+## Runner constraints
+
+The Gitea runner VMs have 6 GiB and their `act_runner` takes two jobs at once
+(`capacity: 2` in the runner config). An Android build peaks at roughly 4.9
+GiB, so two of them on one VM kill both. The three workflows therefore share
+a concurrency group and only one Android build of this repository runs at a
+time. The memory settings live in `gradle.properties`; the workflows must
+not set `org.gradle.jvmargs` themselves, because Gradle reads that setting
+from the properties file and not from the environment.
+
 ## Release Signing
 
 Signed releases are built by `.gitea/workflows/android-release.yml` when a `v*` tag is pushed.
