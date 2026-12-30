@@ -1,0 +1,59 @@
+# Zapstore publication config.
+#
+# This file must be committed to the repository. When the first release event
+# reaches the relay, relay.zapstore.dev fetches this file, verifies that pubkey
+# matches the key used to sign, and whitelists the publisher. Without a
+# committed zapstore.yaml the event is rejected.
+
+repository: https://github.com/rossigee/android-expenses
+
+# android-release.yml attaches exactly one signed APK to every tag.
+match: "expenses-release\\.apk$"
+
+name: Expense Tracker
+
+summary: >-
+  Record household expenses on the phone and sync them to a self-hosted Odoo
+  backend, offline-first.
+
+description: |
+  Expense Tracker runs on your own phone and records expenses at the point of
+  purchase. Entries are queued locally, so recording works with no connection,
+  and sync in the background when one is available.
+
+  ## Where the data goes
+
+  Expense records and receipt photos are sent only to the backend you
+  configure: an Odoo server (webhook + WebDAV) or a self-hosted RabbitMQ +
+  MinIO stack. There are no analytics, no advertising, no crash reporting and
+  no third-party servers. The destinations are yours to choose - review the
+  URLs you enter, and prefer HTTPS.
+
+  ## Features
+
+  - Offline-first capture with a local Room queue and WorkManager sync
+  - Receipt photos from camera or gallery, uploaded with each expense
+  - Optional GPS location per expense
+  - Vendor autocomplete and configurable payment methods and categories
+  - QR-code provisioning and JSON configuration import/export
+
+  ## Requirements
+
+  Android 8.0 (API 26) or later.
+
+tags:
+  - finance
+  - expenses
+  - self-hosted
+  - offline
+  - odoo
+
+license: MIT
+
+website: https://git.golder.lan/rossg/android-expenses
+
+icon: expenses/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+
+# The relay whitelists the publisher by matching this against the key that
+# signs the release events. Same Nostr identity as the other app listings.
+pubkey: npub1u0rdn4g56a90us8lhwf7vkwtxngun29ar6z0vra2u3f94fs5y0ysezjz7e

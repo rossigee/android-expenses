@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">บันทึกค่าใช้จ่าย</string>
+
+    <!-- Common -->
+    <string name="back">กลับ</string>
+    <string name="cancel">ยกเลิก</string>
+    <string name="save">บันทึก</string>
+    <string name="delete">ลบ</string>
+    <string name="settings">การตั้งค่า</string>
+    <string name="note">หมายเหตุ</string>
+    <string name="important">สำคัญ</string>
+
+    <!-- Expense List Screen -->
+    <string name="expenses">ค่าใช้จ่าย</string>
+    <string name="no_expenses">ยังไม่มีค่าใช้จ่าย</string>
+    <string name="empty_all_caught_up">เรียบร้อยแล้ว</string>
+    <string name="start_tracking">เริ่มบันทึกค่าใช้จ่ายของคุณโดยแตะปุ่ม +</string>
+    <string name="unsynced_expenses">%d รายการที่ยังไม่ซิงค์</string>
+    <string name="sync">ซิงค์</string>
+
+    <!-- Add Expense Screen -->
+    <string name="add_expense">เพิ่มค่าใช้จ่าย</string>
+    <string name="amount">จำนวนเงิน</string>
+    <string name="amount_required">จำนวนเงิน *</string>
+    <string name="payment_method">วิธีการชำระเงิน</string>
+    <string name="payment_method_required">วิธีการชำระเงิน *</string>
+    <string name="category">หมวดหมู่</string>
+    <string name="vendor">ร้านค้า</string>
+    <string name="description">รายละเอียด</string>
+    <string name="location_captured">บันทึกตำแหน่งแล้ว</string>
+    <string name="no_location">ไม่มีตำแหน่ง</string>
+    <string name="add_location">เพิ่มตำแหน่ง</string>
+    <string name="save_expense">บันทึกค่าใช้จ่าย</string>
+    <string name="receipt_photo">รูปใบเสร็จ</string>
+    <string name="no_photo">ไม่มีรูปภาพ</string>
+
+    <!-- Expense Detail Screen -->
+    <string name="expense_details">รายละเอียดค่าใช้จ่าย</string>
+    <string name="duplicate_expense">ทำซ้ำ</string>
+    <string name="edit_expense">แก้ไขค่าใช้จ่าย</string>
+    <string name="update_expense">อัปเดตค่าใช้จ่าย</string>
+    <string name="merchant">ผู้ขาย</string>
+    <string name="photo">รูปภาพ</string>
+    <string name="take_photo">ถ่ายรูป</string>
+    <string name="latitude">ละติจูด</string>
+    <string name="longitude">ลองจิจูด</string>
+    <string name="not_synced">ยังไม่ซิงค์</string>
+    <string name="synced">ซิงค์แล้ว</string>
+
+    <!-- Settings Screen -->
+    <string name="payment">การชำระเงิน</string>
+    <string name="categories">หมวดหมู่</string>
+    <string name="message_queue">คิวข้อความ</string>
+    <string name="message_queue_title">คิวข้อความ</string>
+    <string name="object_storage">ที่เก็บข้อมูล</string>
+    <string name="object_storage_title">ที่เก็บข้อมูล</string>
+    <string name="configuration">การกำหนดค่า</string>
+    <string name="config">ตั้งค่า</string>
+    <string name="general">ทั่วไป</string>
+
+    <!-- Payment Methods Settings -->
+    <string name="payment_methods">วิธีการชำระเงิน</string>
+    <string name="add_payment_method">เพิ่มวิธีการชำระเงิน</string>
+    <string name="edit_payment_method">แก้ไขวิธีการชำระเงิน</string>
+    <string name="payment_method_name">ชื่อวิธีการชำระเงิน</string>
+    <string name="active">ใช้งาน</string>
+
+    <!-- Categories Settings -->
+    <string name="add_category">เพิ่มหมวดหมู่</string>
+    <string name="edit_category">แก้ไขหมวดหมู่</string>
+    <string name="category_name">ชื่อหมวดหมู่</string>
+
+    <!-- RabbitMQ Settings -->
+    <string name="rabbitmq_config">การกำหนดค่า RabbitMQ</string>
+    <string name="rabbitmq_description">กำหนดค่าการเชื่อมต่อเซิร์ฟเวอร์ RabbitMQ สำหรับการซิงค์ค่าใช้จ่าย</string>
+    <string name="host">โฮสต์</string>
+    <string name="host_placeholder">เช่น rabbitmq.example.com</string>
+    <string name="port">พอร์ต</string>
+    <string name="port_default">ค่าเริ่มต้น: 5672</string>
+    <string name="username">ชื่อผู้ใช้</string>
+    <string name="password">รหัสผ่าน</string>
+    <string name="virtual_host">Virtual Host</string>
+    <string name="virtual_host_default">ค่าเริ่มต้น: /</string>
+    <string name="exchange">Exchange</string>
+    <string name="exchange_placeholder">เช่น expenses</string>
+    <string name="routing_key">Routing Key</string>
+    <string name="routing_key_placeholder">เช่น expense.created</string>
+    <string name="use_ssl_tls">ใช้ SSL/TLS</string>
+    <string name="save_settings">บันทึกการตั้งค่า</string>
+    <string name="rabbitmq_info">การเปลี่ยนแปลงจะมีผลกับการซิงค์ครั้งใหม่ ตรวจสอบให้แน่ใจว่าเซิร์ฟเวอร์ RabbitMQ สามารถเข้าถึงได้และกำหนดค่าอย่างถูกต้อง</string>
+
+    <!-- MinIO Settings -->
+    <string name="minio_config">การกำหนดค่า MinIO</string>
+    <string name="minio_description">กำหนดค่าที่เก็บข้อมูล MinIO สำหรับรูปใบเสร็จ</string>
+    <string name="endpoint">Endpoint</string>
+    <string name="endpoint_placeholder">เช่น play.min.io:9000</string>
+    <string name="region">ภูมิภาค</string>
+    <string name="region_default">ค่าเริ่มต้น: us-east-1</string>
+    <string name="bucket">Bucket</string>
+    <string name="bucket_placeholder">เช่น expense-receipts</string>
+    <string name="access_key">Access Key</string>
+    <string name="secret_key">Secret Key</string>
+    <string name="minio_info">รูปภาพใบเสร็จจะอัปโหลดไปยัง MinIO โดยอัตโนมัติเมื่อออนไลน์ ตรวจสอบให้แน่ใจว่าเซิร์ฟเวอร์ MinIO สามารถเข้าถึงได้จากอุปกรณ์</string>
+
+    <!-- Configuration Management -->
+    <string name="scan_qr_code">สแกน QR Code</string>
+    <string name="export_config">ส่งออกการกำหนดค่า</string>
+    <string name="import_config">นำเข้าการกำหนดค่า</string>
+    <string name="config_exported">ส่งออกการกำหนดค่าสำเร็จ</string>
+    <string name="config_imported">นำเข้าการกำหนดค่าสำเร็จ</string>
+    <string name="config_export_failed">ส่งออกการกำหนดค่าล้มเหลว</string>
+    <string name="config_import_failed">นำเข้าการกำหนดค่าล้มเหลว</string>
+
+    <!-- QR Scanner -->
+    <string name="qr_scanner">สแกน QR</string>
+    <string name="scan_config_qr">สแกน QR Code การกำหนดค่า</string>
+
+    <!-- Language Settings -->
+    <string name="language">ภาษา</string>
+    <string name="select_language">เลือกภาษา</string>
+    <string name="english">English</string>
+    <string name="thai">ไทย</string>
+
+    <!-- Currency Settings -->
+    <string name="currency">สกุลเงิน</string>
+    <string name="select_currency">เลือกสกุลเงินที่ต้องการ</string>
+
+    <!-- Sync Backend Settings -->
+    <string name="sync_backend">แบ็กเอนด์การซิงค์</string>
+    <string name="sync_backend_description">เลือกวิธีซิงค์ค่าใช้จ่ายไปยังแบ็กเอนด์ของคุณ</string>
+    <string name="amqp_backend">AMQP + MinIO</string>
+    <string name="amqp_backend_desc">RabbitMQ สำหรับข้อความ และ MinIO สำหรับไฟล์แนบ</string>
+    <string name="webhook_backend">Webhook + WebDAV</string>
+    <string name="webhook_backend_desc">HTTP webhook สำหรับข้อความ และ WebDAV สำหรับไฟล์แนบ</string>
+
+    <!-- Webhook Settings -->
+    <string name="webhook_title">Webhook</string>
+    <string name="webhook_description">กำหนดค่าปลายทาง webhook สำหรับข้อมูลค่าใช้จ่าย</string>
+    <string name="webhook_url">URL ของ Webhook</string>
+    <string name="webhook_url_placeholder">https://api.example.com/expenses</string>
+    <string name="webhook_auth_header">ส่วนหัว Authorization</string>
+    <string name="webhook_auth_placeholder">Bearer your-token-here</string>
+    <string name="retry_count">จำนวนครั้งที่ลองใหม่</string>
+
+    <!-- WebDAV Settings -->
+    <string name="webdav_title">ที่เก็บข้อมูล WebDAV</string>
+    <string name="webdav_description">กำหนดค่าเซิร์ฟเวอร์ WebDAV สำหรับรูปใบเสร็จ</string>
+    <string name="webdav_url">URL ของ WebDAV</string>
+    <string name="webdav_url_placeholder">https://dav.example.com/files</string>
+
+    <!-- UI additions -->
+    <string name="ok">ตกลง</string>
+    <string name="success">สำเร็จ</string>
+    <string name="error">ข้อผิดพลาด</string>
+    <string name="import_action">นำเข้า</string>
+    <string name="remove">ลบออก</string>
+    <string name="location">ตำแหน่ง</string>
+    <string name="update_location">อัปเดตตำแหน่ง</string>
+    <string name="add_photo">เพิ่มรูปภาพ</string>
+    <string name="take_photo_camera">ถ่ายรูปด้วยกล้อง</string>
+    <string name="choose_from_gallery">เลือกจากแกลเลอรี</string>
+    <string name="receipt_thumbnail">รูปย่อใบเสร็จ</string>
+    <string name="receipt_photo_zoomed">รูปใบเสร็จ (ขยาย)</string>
+
+    <!-- Expense List additions -->
+    <string name="last_sync">ซิงค์ล่าสุด %s</string>
+    <string name="never_synced">ยังไม่เคยซิงค์</string>
+    <string name="show_synced">แสดงรายการที่ซิงค์แล้ว</string>
+    <string name="hide_synced">ซ่อนรายการที่ซิงค์แล้ว</string>
+    <string name="sync_now">ซิงค์เลย</string>
+    <string name="delete_expense_title">ลบค่าใช้จ่าย?</string>
+    <string name="delete_irreversible">การกระทำนี้ไม่สามารถย้อนกลับได้</string>
+    <string name="no_unsynced_expenses">ไม่มีค่าใช้จ่ายที่ยังไม่ซิงค์</string>
+    <string name="show_synced_hint">แตะไอคอนตาเพื่อแสดงรายการที่ซิงค์แล้ว</string>
+
+    <!-- Expense Detail additions -->
+    <string name="vendor_placeholder">เช่น ร้านกาแฟ</string>
+    <string name="notes_placeholder">หมายเหตุ</string>
+    <string name="add_notes">เพิ่มหมายเหตุ</string>
+    <string name="not_set">ยังไม่ตั้งค่า</string>
+    <string name="add_receipt_photo">เพิ่มรูปใบเสร็จ</string>
+    <string name="sync_attempts">พยายามซิงค์ %d ครั้ง</string>
+    <string name="sync_error">ข้อผิดพลาด: %s</string>
+    <string name="sync_running">กำลังซิงค์…</string>
+    <string name="sync_retrying">ซิงค์ไม่สำเร็จ กำลังลองใหม่ (ครั้งที่ %d)</string>
+    <string name="sync_completed">ซิงค์แล้ว %d รายการ</string>
+    <string name="sync_completed_with_failures">ซิงค์แล้ว %1$d, ล้มเหลว %2$d</string>
+
+    <!-- QR Scanner additions -->
+    <string name="qr_scanned">สแกน QR Code สำเร็จ!</string>
+    <string name="qr_import_confirm">ต้องการนำเข้าการกำหนดค่าจาก URL นี้หรือไม่?</string>
+    <string name="grant_permission">ให้สิทธิ์การเข้าถึง</string>
+    <string name="camera_permission_required">ต้องได้รับสิทธิ์กล้องเพื่อสแกน QR Code</string>
+    <string name="qr_point_hint">ส่องกล้องไปที่ QR Code ที่มีการกำหนดค่า URL</string>
+
+    <!-- Configuration Management additions -->
+    <string name="configuration_management">จัดการการกำหนดค่า</string>
+    <string name="export_to_file">ส่งออกเป็นไฟล์</string>
+    <string name="export_to_file_desc">บันทึกการตั้งค่าปัจจุบันเป็นไฟล์ JSON</string>
+    <string name="import_from_file">นำเข้าจากไฟล์</string>
+    <string name="import_from_file_desc">โหลดการตั้งค่าจากไฟล์ JSON</string>
+    <string name="scan_qr_config_desc">สแกน QR Code ที่มี URL การกำหนดค่า</string>
+
+    <!-- Main Activity additions -->
+    <string name="no_category">ไม่มีหมวดหมู่</string>
+
+    <!-- ViewModel messages -->
+    <string name="msg_expense_added">เพิ่มค่าใช้จ่ายสำเร็จ</string>
+    <string name="msg_expense_updated">อัปเดตค่าใช้จ่ายสำเร็จ</string>
+    <string name="msg_expense_deleted">ลบค่าใช้จ่ายแล้ว</string>
+    <string name="msg_location_permission_required">ต้องได้รับสิทธิ์ตำแหน่ง</string>
+    <string name="msg_unable_to_get_location">ไม่สามารถระบุตำแหน่งได้</string>
+    <string name="msg_image_queued">รูปภาพถูกเข้าคิวสำหรับอัปโหลด</string>
+    <string name="unknown">ไม่ทราบ</string>
+    <string name="config_import_summary">นำเข้าการกำหนดค่าสำเร็จ:\n• วิธีการชำระเงิน %1$d รายการ\n• หมวดหมู่ %2$d รายการ\n• ร้านค้า %3$d รายการ</string>
+    <string name="attach_receipt">แนบใบเสร็จ</string>
+    <string name="skip">ข้าม</string>
+    <string name="locating">กำลังระบุตำแหน่ง…</string>
+    <string name="timestamp_label">วันที่: %s</string>
+    <string name="from_photo">จากรูป</string>
+    <string name="change">เปลี่ยน</string>
+    <string name="nearby_vendor">ใกล้เคียง: %1$s (%2$d ม.)</string>
+    <string name="last_transaction">รายการล่าสุด: %s</string>
+</resources>

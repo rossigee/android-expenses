@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Expense Tracker</string>
+
+    <!-- Common -->
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="settings">Settings</string>
+    <string name="note">Note</string>
+    <string name="important">Important</string>
+
+    <!-- Expense List Screen -->
+    <string name="expenses">Expenses</string>
+    <string name="no_expenses">No expenses yet</string>
+    <string name="empty_all_caught_up">All caught up</string>
+    <string name="start_tracking">Start tracking your expenses by tapping the + button</string>
+    <string name="unsynced_expenses">%d unsynced expenses</string>
+    <string name="sync">Sync</string>
+
+    <!-- Add Expense Screen -->
+    <string name="add_expense">Add Expense</string>
+    <string name="amount">Amount</string>
+    <string name="amount_required">Amount *</string>
+    <string name="payment_method">Payment Method</string>
+    <string name="payment_method_required">Payment Method *</string>
+    <string name="category">Category</string>
+    <string name="vendor">Vendor</string>
+    <string name="description">Description</string>
+    <string name="location_captured">Location captured</string>
+    <string name="no_location">No location</string>
+    <string name="add_location">Add Location</string>
+    <string name="save_expense">Save Expense</string>
+    <string name="receipt_photo">Receipt Photo</string>
+    <string name="no_photo">No photo</string>
+
+    <!-- Expense Detail Screen -->
+    <string name="expense_details">Expense Details</string>
+    <string name="duplicate_expense">Duplicate</string>
+    <string name="edit_expense">Edit Expense</string>
+    <string name="update_expense">Update Expense</string>
+    <string name="merchant">Merchant</string>
+    <string name="photo">Photo</string>
+    <string name="take_photo">Take Photo</string>
+    <string name="latitude">Latitude</string>
+    <string name="longitude">Longitude</string>
+    <string name="not_synced">Not synced</string>
+    <string name="synced">Synced</string>
+
+    <!-- Settings Screen -->
+    <string name="payment">Payment</string>
+    <string name="categories">Categories</string>
+    <string name="message_queue">Message Queue</string>
+    <string name="message_queue_title">Message Queue</string>
+    <string name="object_storage">Object Storage</string>
+    <string name="object_storage_title">Object Storage</string>
+    <string name="configuration">Configuration</string>
+    <string name="config">Config</string>
+    <string name="general">General</string>
+
+    <!-- Payment Methods Settings -->
+    <string name="payment_methods">Payment Methods</string>
+    <string name="add_payment_method">Add Payment Method</string>
+    <string name="edit_payment_method">Edit Payment Method</string>
+    <string name="payment_method_name">Payment Method Name</string>
+    <string name="active">Active</string>
+
+    <!-- Categories Settings -->
+    <string name="add_category">Add Category</string>
+    <string name="edit_category">Edit Category</string>
+    <string name="category_name">Category Name</string>
+
+    <!-- RabbitMQ Settings -->
+    <string name="rabbitmq_config">RabbitMQ Configuration</string>
+    <string name="rabbitmq_description">Configure your RabbitMQ server connection for expense sync</string>
+    <string name="host">Host</string>
+    <string name="host_placeholder">e.g., rabbitmq.example.com</string>
+    <string name="port">Port</string>
+    <string name="port_default">Default: 5672</string>
+    <string name="username">Username</string>
+    <string name="password">Password</string>
+    <string name="virtual_host">Virtual Host</string>
+    <string name="virtual_host_default">Default: /</string>
+    <string name="exchange">Exchange</string>
+    <string name="exchange_placeholder">e.g., expenses</string>
+    <string name="routing_key">Routing Key</string>
+    <string name="routing_key_placeholder">e.g., expense.created</string>
+    <string name="use_ssl_tls">Use SSL/TLS</string>
+    <string name="save_settings">Save Settings</string>
+    <string name="rabbitmq_info">Changes will apply to new sync operations. Ensure your RabbitMQ server is accessible and properly configured.</string>
+
+    <!-- MinIO Settings -->
+    <string name="minio_config">MinIO Configuration</string>
+    <string name="minio_description">Configure MinIO storage for receipt images</string>
+    <string name="endpoint">Endpoint</string>
+    <string name="endpoint_placeholder">e.g., play.min.io:9000</string>
+    <string name="region">Region</string>
+    <string name="region_default">Default: us-east-1</string>
+    <string name="bucket">Bucket</string>
+    <string name="bucket_placeholder">e.g., expense-receipts</string>
+    <string name="access_key">Access Key</string>
+    <string name="secret_key">Secret Key</string>
+    <string name="minio_info">Receipt images will be automatically uploaded to MinIO when online. Ensure your MinIO server is accessible from the device.</string>
+
+    <!-- Configuration Management -->
+    <string name="scan_qr_code">Scan QR Code</string>
+    <string name="export_config">Export Configuration</string>
+    <string name="import_config">Import Configuration</string>
+    <string name="config_exported">Configuration exported successfully</string>
+    <string name="config_imported">Configuration imported successfully</string>
+    <string name="config_export_failed">Failed to export configuration</string>
+    <string name="config_import_failed">Failed to import configuration</string>
+    <string name="config_import_summary">Configuration imported successfully:\n• %1$d payment methods\n• %2$d categories\n• %3$d vendors</string>
+
+    <!-- QR Scanner -->
+    <string name="qr_scanner">QR Scanner</string>
+    <string name="scan_config_qr">Scan Configuration QR Code</string>
+
+    <!-- Language Settings -->
+    <string name="language">Language</string>
+    <string name="select_language">Select Language</string>
+    <string name="english">English</string>
+    <string name="thai">ไทย</string>
+
+    <!-- Currency Settings -->
+    <string name="currency">Currency</string>
+    <string name="select_currency">Select your preferred currency</string>
+
+    <!-- Sync Backend Settings -->
+    <string name="sync_backend">Sync Backend</string>
+    <string name="sync_backend_description">Choose how expenses are synced to your backend</string>
+    <string name="amqp_backend">AMQP + MinIO</string>
+    <string name="amqp_backend_desc">RabbitMQ for messages, MinIO for attachments</string>
+    <string name="webhook_backend">Webhook + WebDAV</string>
+    <string name="webhook_backend_desc">HTTP webhook for messages, WebDAV for attachments</string>
+
+    <!-- Webhook Settings -->
+    <string name="webhook_title">Webhook</string>
+    <string name="webhook_description">Configure webhook endpoint for expense metadata</string>
+    <string name="webhook_url">Webhook URL</string>
+    <string name="webhook_url_placeholder">https://api.example.com/expenses</string>
+    <string name="webhook_auth_header">Authorization Header</string>
+    <string name="webhook_auth_placeholder">Bearer your-token-here</string>
+    <string name="retry_count">Retry Count</string>
+
+    <!-- WebDAV Settings -->
+    <string name="webdav_title">WebDAV Storage</string>
+    <string name="webdav_description">Configure WebDAV server for receipt images</string>
+    <string name="webdav_url">WebDAV URL</string>
+    <string name="webdav_url_placeholder">https://dav.example.com/files</string>
+
+    <!-- UI additions -->
+    <string name="ok">OK</string>
+    <string name="success">Success</string>
+    <string name="error">Error</string>
+    <string name="import_action">Import</string>
+    <string name="remove">Remove</string>
+    <string name="location">Location</string>
+    <string name="update_location">Update Location</string>
+    <string name="add_photo">Add Photo</string>
+    <string name="take_photo_camera">Take Photo with Camera</string>
+    <string name="choose_from_gallery">Choose from Gallery</string>
+    <string name="receipt_thumbnail">Receipt thumbnail</string>
+    <string name="receipt_photo_zoomed">Receipt photo (zoomed)</string>
+
+    <!-- Expense List additions -->
+    <string name="last_sync">Last sync %s</string>
+    <string name="never_synced">Never synced</string>
+    <string name="show_synced">Show synced</string>
+    <string name="hide_synced">Hide synced</string>
+    <string name="sync_now">Sync now</string>
+    <string name="delete_expense_title">Delete expense?</string>
+    <string name="delete_irreversible">This action cannot be undone.</string>
+    <string name="no_unsynced_expenses">No unsynced expenses</string>
+    <string name="show_synced_hint">Tap the eye to show synced ones</string>
+
+    <!-- Expense Detail additions -->
+    <string name="vendor_placeholder">e.g., Coffee Shop</string>
+    <string name="notes_placeholder">Notes</string>
+    <string name="add_notes">Add notes</string>
+    <string name="not_set">Not set</string>
+    <string name="add_receipt_photo">Add Receipt Photo</string>
+    <string name="sync_attempts">%d sync attempts</string>
+    <string name="sync_error">Error: %s</string>
+    <string name="sync_running">Syncing…</string>
+    <string name="sync_retrying">Sync failed, retrying (attempt %d)</string>
+    <string name="sync_completed">Synced %d expense(s)</string>
+    <string name="sync_completed_with_failures">Synced %1$d, failed %2$d</string>
+
+    <!-- QR Scanner additions -->
+    <string name="qr_scanned">QR code scanned successfully!</string>
+    <string name="qr_import_confirm">Do you want to import configuration from this URL?</string>
+    <string name="grant_permission">Grant Permission</string>
+    <string name="camera_permission_required">Camera permission is required to scan QR codes</string>
+    <string name="qr_point_hint">Point camera at QR code containing configuration URL</string>
+
+    <!-- Configuration Management additions -->
+    <string name="configuration_management">Configuration Management</string>
+    <string name="export_to_file">Export to File</string>
+    <string name="export_to_file_desc">Save current settings to a JSON file</string>
+    <string name="import_from_file">Import from File</string>
+    <string name="import_from_file_desc">Load settings from a JSON file</string>
+    <string name="scan_qr_config_desc">Scan a QR code containing a configuration URL</string>
+
+    <!-- Main Activity additions -->
+    <string name="no_category">No category</string>
+    <string name="unknown">Unknown</string>
+
+    <!-- ViewModel messages -->
+    <string name="msg_expense_added">Expense added successfully</string>
+    <string name="msg_expense_updated">Expense updated successfully</string>
+    <string name="msg_expense_deleted">Expense deleted</string>
+    <string name="msg_location_permission_required">Location permission required</string>
+    <string name="msg_unable_to_get_location">Unable to get location</string>
+    <string name="msg_image_queued">Image queued for upload</string>
+    <string name="attach_receipt">Attach receipt</string>
+    <string name="skip">Skip</string>
+    <string name="locating">Locating…</string>
+    <string name="timestamp_label">Date: %s</string>
+    <string name="from_photo">from photo</string>
+    <string name="change">Change</string>
+    <string name="nearby_vendor">Nearby: %1$s (%2$d m)</string>
+    <string name="last_transaction">Last: %s</string>
+</resources>

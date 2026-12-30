@@ -1,0 +1,101 @@
+name: Android CI
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+
+jobs:
+  build:
+    # Runs on the runner host itself, not in a container. The private CI image
+    # (zot.bankrut.lan/infra/gitea-android-ci) could not be pulled any more -
+    # the runner's zot credentials are no longer valid - and the runner host is
+    # Ubuntu, so the glibc-linked Temurin JDK works here without a container.
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: ${{ github.workspace }}/android-sdk
+      ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
+      org.gradle.jvmargs: -Xmx3072m -Dorg.gradle.no.daemon=true -Dfile.encoding=UTF-8
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+
+    - name: Set up JDK 21
+      uses: actions/setup-java@v6
+      with:
+        distribution: 'temurin'
+        java-version: '21'
+        cache: 'gradle'
+
+    - name: Grant execute permission for gradlew
+      run: chmod +x gradlew
+
+    - name: Set up Android SDK
+      run: |
+        set -eu
+        # Use an SDK that is already on the machine when there is one, and
+        # install the command line tools otherwise.
+        for candidate in "${ANDROID_SDK_ROOT:-}" "${ANDROID_HOME:-}" \
+            /opt/android-sdk /opt/android-sdk-linux /usr/local/android-sdk \
+            /usr/lib/android-sdk /android-sdk /sdk /root/Android/Sdk ; do
+          [ -n "$candidate" ] || continue
+          [ -d "$candidate" ] || continue
+          if [ -d "$candidate/platforms" ] || [ -d "$candidate/cmdline-tools" ] \
+             || [ -x "$candidate/platform-tools/adb" ]; then
+            echo "ANDROID_SDK_ROOT=$candidate" >> $GITHUB_ENV
+            echo "ANDROID_HOME=$candidate" >> $GITHUB_ENV
+            echo "using the Android SDK at $candidate" >&2
+            exit 0
+          fi
+        done
+        mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools"
+        cd "$ANDROID_SDK_ROOT"
+        wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+        # The zip holds a single top level cmdline-tools directory; the SDK
+        # expects it at cmdline-tools/latest.
+        unzip -q commandlinetools-linux-11076708_latest.zip -d cmdline-tools
+        mv cmdline-tools/cmdline-tools cmdline-tools/latest
+        export PATH="$PATH:$ANDROID_SDK_ROOT/cmdline-tools/latest/bin"
+        mkdir -p "$ANDROID_SDK_ROOT/licenses"
+        # One file per licence, named after the licence id, holding the hash
+        # sdkmanager checks against. A single file with every hash only
+        # covers the licence it is named after.
+        printf '%s' 24333f8a63b6825ea9c5514f83c2829b004d1fee > "$ANDROID_SDK_ROOT/licenses/android-sdk-license"
+        printf '%s' 84831b9409646a918e30573bab4c9c91346d8abd > "$ANDROID_SDK_ROOT/licenses/android-sdk-preview-license"
+        printf '%s' 859f317696f67ef3d7f30a50a5560e7834b43903 > "$ANDROID_SDK_ROOT/licenses/android-sdk-arm-dbt-license"
+        printf '%s' 33b6a2b64607f11b759f320ef9dff4ae5c47d97a > "$ANDROID_SDK_ROOT/licenses/google-gdk-license"
+        printf '%s' e9acab5b5fbb560a72cfaecce8946896ff6aab9d > "$ANDROID_SDK_ROOT/licenses/mips-android-sysimg-license"
+        printf '%s' 601085b94cd77f0b54ff86406957099ebe79c4d6 > "$ANDROID_SDK_ROOT/licenses/android-googletv-license"
+        printf '%s' d56f5187479451eabf01fb78ef6dfdd5 > "$ANDROID_SDK_ROOT/licenses/android-wear-license"
+        timeout 60 sh -c "yes | sdkmanager --licenses" >/dev/null 2>&1 || true
+        sdkmanager "platforms;android-37.2" "build-tools;37.0.0" "platform-tools"
+
+    - name: Create local.properties
+      run: echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+
+    - name: Run unit tests
+      run: ./gradlew :expenses:testDebugUnitTest --no-daemon
+
+    - name: Run lint
+      run: ./gradlew :expenses:lintDebug --no-daemon
+
+    - name: Build with Gradle
+      run: ./gradlew assembleDebug --no-daemon
+
+    - name: Check the Zapstore listing config
+      # No credential needed: parses the APK identity and validates
+      # zapstore.yaml against it. Publishing happens in the release workflow.
+      uses: rossigee/zapstore-publish@v1
+      with:
+        mode: check
+        config: zapstore.yaml
+        apk: expenses/build/outputs/apk/debug/expenses-debug.apk
+
+    - name: Upload the debug APK
+      uses: actions/upload-artifact@v7
+      with:
+        name: app-debug-apk
+        path: expenses/build/outputs/apk/debug/*.apk
+        retention-days: 30
