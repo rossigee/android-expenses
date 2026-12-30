@@ -55,12 +55,14 @@ what lets a claim be published.
 ## Runner constraints
 
 The Gitea runner VMs have 6 GiB and their `act_runner` takes two jobs at once
-(`capacity: 2` in the runner config). An Android build peaks at roughly 4.9
-GiB, so two of them on one VM kill both. The three workflows therefore share
-a concurrency group and only one Android build of this repository runs at a
-time. The memory settings live in `gradle.properties`; the workflows must
-not set `org.gradle.jvmargs` themselves, because Gradle reads that setting
-from the properties file and not from the environment.
+(`capacity: 2` in the runner config). An Android build peaks at roughly 2.7 GiB
+above the runner's own usage, so two of them on one VM kill both - the kernel's
+OOM killer takes the Gradle JVM and the log stops in the middle of a task. The
+three workflows therefore share a concurrency group and only one Android build
+of this repository runs at a time. The memory settings live in
+`gradle.properties`; the workflows must not set `org.gradle.jvmargs`
+themselves, because Gradle reads that setting from the properties file and not
+from the environment.
 
 ## Release Signing
 
